@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抗生素評估管理平台｜雲林醫院藥劑部</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#eef2f7;--s:#fff;--s2:#f5f7fa;--bd:#e2e8f0;--bd2:#cbd5e1;
+  --tx:#1e293b;--tx2:#475569;--tx3:#94a3b8;
+  --pri:#0b5394;--pril:#1565c0;--pbg:#dbeafe;
+  --ok:#16a34a;--okbg:#dcfce7;--ng:#dc2626;--ngbg:#fee2e2;
+  --warn:#b45309;--wbg:#fef3c7;--acc:#0369a1;
+  --r:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh}
+
+/* LOGIN */
+#pg-login{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0b5394,#1565c0 55%,#0284c7)}
+.lcard{background:#fff;border-radius:20px;padding:52px 44px;width:400px;
+  box-shadow:0 24px 64px rgba(0,0,0,.3)}
+.llogo{text-align:center;margin-bottom:36px}
+.lic{width:66px;height:66px;background:var(--pbg);border-radius:18px;
+  display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px}
+.llogo h1{font-size:20px;font-weight:800}
+.llogo p{font-size:12px;color:var(--tx3);margin-top:5px}
+.fg{margin-bottom:18px}
+.fg label{display:block;font-size:13px;font-weight:600;color:var(--tx2);margin-bottom:7px}
+.fg input{width:100%;padding:11px 15px;border:1.5px solid var(--bd);border-radius:var(--r);
+  font-size:14px;outline:none;font-family:inherit;transition:border-color .2s}
+.fg input:focus{border-color:var(--pri)}
+.btn-login{width:100%;padding:13px;background:var(--pri);color:#fff;border:none;
+  border-radius:var(--r);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-login:hover{background:var(--pril)}
+.lerr{color:var(--ng);font-size:13px;margin-top:10px;text-align:center;display:none}
+
+/* APP */
+#pg-app{display:none;flex-direction:column;min-height:100vh}
+.topbar{background:var(--pri);color:#fff;height:58px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:200;
+  box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.tbl{display:flex;align-items:center;gap:14px}
+.ttitle{font-size:16px;font-weight:800}
+.tsub{font-size:11px;opacity:.7;margin-top:2px}
+.tbr{display:flex;align-items:center;gap:16px}
+.uname{font-size:13px;opacity:.9;font-weight:500}
+.btnlo{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;
+  padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btnlo:hover{background:rgba(255,255,255,.28)}
+
+/* TABS */
+.tabs{background:#fff;border-bottom:2px solid var(--bd);display:flex;padding:0 24px;overflow-x:auto}
+.tab{padding:15px 22px;font-size:14px;font-weight:500;color:var(--tx2);cursor:pointer;
+  border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .2s}
+.tab:hover{color:var(--pri)}
+.tab.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:700}
+
+/* LAYOUT */
+.main{padding:24px;max-width:1440px;margin:0 auto;flex:1}
+.sec{display:none}.sec.on{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.g2{grid-template-columns:1fr}.igrid{grid-template-columns:1fr}.lcard{width:95%;padding:36px 24px}}
+
+/* CARD */
+.card{background:var(--s);border-radius:var(--r);border:1px solid var(--bd);
+  box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:20px}
+.card:last-child{margin-bottom:0}
+.ch{padding:16px 22px;border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ct{font-size:15px;font-weight:700}
+.cb{padding:22px}
+.mb16{margin-bottom:16px}.mt16{margin-top:16px}
+
+/* BUTTONS */
+.btn{padding:8px 18px;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;
+  border:1.5px solid transparent;display:inline-flex;align-items:center;gap:6px;
+  font-family:inherit;transition:all .2s;white-space:nowrap}
+.btn-g{background:#fff;border-color:var(--bd2);color:var(--tx)}.btn-g:hover{border-color:var(--pri);color:var(--pri)}
+.btn-p{background:var(--pri);color:#fff;border-color:var(--pri)}.btn-p:hover{background:var(--pril)}
+.btn-ok{background:var(--ok);color:#fff;border-color:var(--ok)}.btn-ok:hover{background:#15803d}
+.btn-i{background:var(--acc);color:#fff;border-color:var(--acc)}.btn-i:hover{background:#0284c7}
+.btn-ng{background:var(--ng);color:#fff;border-color:var(--ng)}
+.btnsm{padding:5px 12px;font-size:12px}
+
+/* FILTERS */
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.fgs{display:flex;flex-direction:column;gap:5px}
+.fgs label{font-size:12px;font-weight:600;color:var(--tx2)}
+.fgs select,.fgs input[type=date]{padding:7px 10px;border:1.5px solid var(--bd);border-radius:var(--r);
+  font-size:13px;background:#fff;outline:none;font-family:inherit;min-width:110px}
+.fgs select:focus,.fgs input:focus{border-color:var(--pri)}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--s2);padding:10px 13px;text-align:left;font-weight:700;color:var(--tx2);
+  border-bottom:2px solid var(--bd);white-space:nowrap;font-size:12px}
+td{padding:10px 13px;border-bottom:1px solid var(--bd);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfd}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.bok{background:var(--okbg);color:var(--ok)}
+.bng{background:var(--ngbg);color:var(--ng)}
+.bpend{background:var(--wbg);color:var(--warn)}
+.bday{background:var(--pbg);color:var(--pri)}
+.tag{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;background:var(--pbg);color:var(--pri);font-weight:600}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:300;
+  display:none;align-items:center;justify-content:center;padding:20px}
+.ov.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:620px;
+  max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.3)}
+.mh{padding:20px 26px 16px;border-bottom:1px solid var(--bd);display:flex;
+  align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.mh h3{font-size:16px;font-weight:800}
+.mc{background:none;border:none;cursor:pointer;color:var(--tx3);font-size:24px;line-height:1}
+.mc:hover{color:var(--tx)}
+.mb2{padding:26px}
+.mf{padding:16px 26px;border-top:1px solid var(--bd);display:flex;gap:10px;justify-content:flex-end}
+
+/* INFO GRID */
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.ii{background:var(--s2);border-radius:var(--r);padding:10px 14px}
+.ii .ilbl{font-size:11px;color:var(--tx3);margin-bottom:3px}
+.ii .ival{font-size:13px;font-weight:700;word-break:break-all}
+
+/* FORM */
+.fr{margin-bottom:17px}
+.fr label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+.fr label.req::after{content:' *';color:var(--ng)}
+.fr select,.fr input[type=date],.fr input[type=text],.fr textarea{
+  width:100%;padding:9px 13px;border:1.5px solid var(--bd);border-radius:var(--r);
+  font-size:13px;font-family:inherit;outline:none;background:#fff}
+.fr select:focus,.fr input:focus,.fr textarea:focus{border-color:var(--pri)}
+.fr textarea{resize:vertical;min-height:68px}
+.optog{display:flex;gap:10px;margin-bottom:4px}
+.opbtn{flex:1;padding:11px;border-radius:var(--r);border:2px solid var(--bd);
+  background:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s}
+.opbtn.agree.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opbtn.dis.on{background:var(--ngbg);border-color:var(--ng);color:var(--ng)}
+
+/* UPLOAD */
+.uzone{border:2px dashed var(--bd2);border-radius:var(--r);padding:44px;text-align:center;
+  cursor:pointer;transition:all .2s;background:var(--s2)}
+.uzone:hover,.uzone.drag{border-color:var(--pri);background:var(--pbg)}
+.uzone .uico{font-size:52px;margin-bottom:14px}
+.uzone h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.uzone p{font-size:13px;color:var(--tx2)}
+
+/* STATS */
+.srow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:22px}
+.sc{background:#fff;border-radius:var(--r);border:1px solid var(--bd);padding:18px 22px}
+.sc .slbl{font-size:12px;color:var(--tx2);margin-bottom:7px;font-weight:500}
+.sc .sval{font-size:30px;font-weight:800;color:var(--tx)}
+.sc .ssub{font-size:12px;color:var(--tx3);margin-top:4px}
+.sc.blue{background:var(--pri);border-color:var(--pri)}
+.sc.blue .slbl,.sc.blue .sval,.sc.blue .ssub{color:#fff}
+
+/* RING */
+.ringw{display:flex;align-items:center;justify-content:center;gap:28px;padding:16px 0}
+.rsvg{transform:rotate(-90deg)}
+.rbg{fill:none;stroke:var(--bd);stroke-width:12}
+.rfill{fill:none;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .9s}
+.rpct{font-size:38px;font-weight:800}
+.rdesc{font-size:13px;color:var(--tx2);margin-top:6px}
+
+/* BARS */
+.bars{display:flex;flex-direction:column;gap:11px}
+.brow{display:flex;align-items:center;gap:10px}
+.blbl{font-size:11px;color:var(--tx2);text-align:right;flex-shrink:0;line-height:1.35;width:220px}
+.btrack{flex:1;height:20px;background:var(--s2);border-radius:5px;overflow:hidden}
+.bfill{height:100%;background:var(--pri);border-radius:5px;min-width:2px;transition:width .7s}
+.bval{width:34px;font-size:12px;font-weight:700;text-align:right}
+
+/* ALERTS */
+.alert{padding:11px 16px;border-radius:var(--r);margin-bottom:16px;font-size:13px;line-height:1.5}
+.ainfo{background:var(--pbg);color:var(--acc);border:1px solid #bfdbfe}
+.aok{background:var(--okbg);color:var(--ok)}
+.awarn{background:var(--wbg);color:var(--warn)}
+
+/* MISC */
+.empty{text-align:center;padding:64px 20px;color:var(--tx3)}
+pre{font-size:11px;background:var(--s2);padding:14px;border-radius:6px;overflow-x:auto;margin-top:10px;line-height:1.6}
+summary{cursor:pointer;font-size:13px;color:var(--acc);padding:4px 0;font-weight:600;user-select:none}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="pg-login">
+  <div class="lcard">
+    <div class="llogo">
+      <div class="lic">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0b5394" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+        </svg>
+      </div>
+      <h1>抗生素評估管理平台</h1>
+      <p>雲林醫院藥劑部 · Antibiotic Stewardship</p>
+    </div>
+    <div class="fg"><label>員工編號</label>
+      <input type="text" id="li-u" placeholder="請輸入員工編號" autocomplete="username"></div>
+    <div class="fg"><label>密碼（預設為員工編號）</label>
+      <input type="password" id="li-p" placeholder="請輸入密碼" autocomplete="current-password"></div>
+    <button class="btn-login" onclick="doLogin()">登　入</button>
+    <div class="lerr" id="li-err">帳號或密碼錯誤，請重試</div>
+  </div>
+</div>
+
+<!-- ══ ASSESS MODAL ══ -->
+<div class="ov" id="ov-assess">
+  <div class="modal">
+    <div class="mh"><h3>📋 填寫評估資料</h3><button class="mc" onclick="closeOv('ov-assess')">×</button></div>
+    <div class="mb2">
+      <div class="igrid" id="assess-info"></div>
+      <div class="g2" style="margin-bottom:17px">
+        <div class="fr" style="margin:0"><label class="req">結束日</label>
+          <input type="date" id="a-end" onchange="calcDaysUI()"></div>
+        <div class="fr" style="margin:0"><label>使用天數（自動計算）</label>
+          <input type="text" id="a-days" readonly style="background:var(--s2);color:var(--tx2)"></div>
+      </div>
+      <div class="fr"><label class="req">評估時程</label>
+        <select id="a-period">
+          <option value="">── 請選擇 ──</option>
+          <option value="24-48h">24–48 小時</option>
+          <option value="3-5d">3–5 天</option>
+          <option value="6-10d">6–10 天</option>
+          <option value="11-14d">11–14 天</option>
+        </select></div>
+      <div class="fr"><label class="req">藥師意見</label>
+        <div class="optog">
+          <button class="opbtn agree" id="btn-agr" onclick="setOp('同意')">✓ 同意</button>
+          <button class="opbtn dis"   id="btn-dis" onclick="setOp('不同意')">✗ 不同意</button>
+        </div></div>
+      <div class="fr" id="row-dis" style="display:none"><label class="req">意見細項</label>
+        <select id="a-dis-s">
+          <option value="">── 請選擇 ──</option>
+          <option>建議改劑量(請寫問題處方或主動建議)</option>
+          <option>建議停藥(請留問題處方或主動建議)</option>
+          <option>建議改藥(請寫問題處方或主動建議)</option>
+          <option>建議改interval(請寫問題處方或主動建議)</option>
+          <option>建議降階(請寫問題處方或主動建議)</option>
+          <option>建議重作或補作培養</option>
+          <option>建議照會感染科</option>
+          <option>品項劑量</option>
+        </select></div>
+      <div class="fr" id="row-agr" style="display:none"><label>意見細項（選填）</label>
+        <select id="a-agr-s"><option value="">── 無 ──</option><option>品項劑量</option></select></div>
+      <div class="fr"><label class="req">抗生素適應症</label>
+        <select id="a-ind">
+          <option value="">── 請選擇 ──</option>
+          <option>肺炎</option><option>泌尿道感染</option><option>膽道感染</option>
+          <option>腹腔感染</option><option>血流感染</option><option>皮膚感染</option>
+          <option>腦膜炎</option><option>不明確</option><option>多部位感染</option>
+        </select></div>
+      <div class="fr"><label>備註</label>
+        <textarea id="a-note" placeholder="其他補充說明..."></textarea></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="closeOv('ov-assess')">取消</button>
+      <button class="btn btn-ok" onclick="saveAssess()">💾 儲存評估</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="pg-app" style="display:flex;flex-direction:column">
+  <div class="topbar">
+    <div class="tbl">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+      </svg>
+      <div><div class="ttitle">抗生素評估管理平台</div><div class="tsub">雲林醫院藥劑部</div></div>
+    </div>
+    <div class="tbr">
+      <span class="uname" id="tb-u"></span>
+      <button class="btnlo" onclick="doLogout()">登出</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" onclick="showSec('assess')" data-s="assess">📋 抗生素評估</div>
+    <div class="tab"    onclick="showSec('upload')" data-s="upload">📤 上傳報表</div>
+    <div class="tab sup" onclick="showSec('report')" data-s="report" style="display:none">📊 月報分析</div>
+    <div class="tab sup" onclick="showSec('admin')"  data-s="admin"  style="display:none">⚙️ 人員管理</div>
+  </div>
+
+  <div class="main">
+
+    <!-- ASSESS -->
+    <div class="sec on" id="sec-assess">
+      <div class="card mb16">
+        <div class="ch"><span class="ct">篩選條件</span></div>
+        <div class="cb">
+          <div class="filters">
+            <div class="fgs"><label>病房</label>
+              <select id="f-ward" onchange="renderAssess()"><option value="">全部</option></select></div>
+            <div class="fgs"><label>日期</label>
+              <input type="date" id="f-date" onchange="renderAssess()"></div>
+            <div class="fgs"><label>評估狀態</label>
+              <select id="f-status" onchange="renderAssess()">
+                <option value="">全部</option><option value="pending">未評估</option><option value="done">已評估</option>
+              </select></div>
+            <div class="fgs"><label>治療時程</label>
+              <select id="f-period" onchange="renderAssess()">
+                <option value="">全部</option>
+                <option value="24-48h">24–48h</option><option value="3-5d">3–5天</option>
+                <option value="6-10d">6–10天</option><option value="11-14d">11–14天</option>
+              </select></div>
+            <button class="btn btn-g" onclick="clearF()">清除</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <span class="ct">抗生素處方列表</span>
+          <span id="a-cnt" style="font-size:12px;color:var(--tx3)"></span>
+        </div>
+        <div class="tw">
+          <table>
+            <thead><tr>
+              <th>開方日期</th><th>病歷號</th><th>床號</th><th>病房</th><th>抗生素</th>
+              <th>結束日</th><th>天數</th><th>治療時程</th><th>評估狀態</th>
+              <th>藥師意見</th><th>意見細項</th><th>適應症</th><th>評估藥師</th><th>操作</th>
+            </tr></thead>
+            <tbody id="a-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="sec" id="sec-upload">
+      <div class="card">
+        <div class="ch"><span class="ct">上傳每日抗生素報表</span></div>
+        <div class="cb">
+          <div class="alert ainfo">
+            系統自動擷取欄位：<strong>起日（開方日期）、病歷號、床號、藥名</strong>。
+            請上傳標準格式 Excel（含「輸出資料表」工作表）。
+          </div>
+          <div class="uzone" id="uz"
+            onclick="document.getElementById('finp').click()"
+            ondragover="event.preventDefault();this.classList.add('drag')"
+            ondragleave="this.classList.remove('drag')"
+            ondrop="handleDrop(event)">
+            <div class="uico">📄</div>
+            <h3>點擊或拖曳上傳 Excel 報表</h3>
+            <p>支援格式：.xlsx（每日抗生素報表）</p>
+          </div>
+          <input type="file" id="finp" accept=".xlsx" style="display:none" onchange="handleFile(event)">
+          <div id="up-prev" style="display:none;margin-top:20px">
+            <div class="alert aok" id="up-msg"></div>
+            <div class="tw" style="max-height:280px;overflow-y:auto">
+              <table id="prev-tbl" style="font-size:12px">
+                <thead><tr id="prev-hd"></tr></thead>
+                <tbody id="prev-bd"></tbody>
+              </table>
+            </div>
+            <div style="margin-top:16px;display:flex;gap:10px">
+              <button class="btn btn-ok"  onclick="confirmUp()">✅ 確認匯入</button>
+              <button class="btn btn-g"   onclick="cancelUp()">取消</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="sec" id="sec-report">
+      <div class="card mb16">
+        <div class="ch"><span class="ct">月報篩選條件</span></div>
+        <div class="cb">
+          <div class="filters">
+            <div class="fgs"><label>年份</label><select id="r-yr" onchange="renderReport()"></select></div>
+            <div class="fgs"><label>月份</label>
+              <select id="r-mo" onchange="renderReport()">
+                <option value="">全年</option>
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select></div>
+            <div class="fgs"><label>病房</label>
+              <select id="r-ward" onchange="renderReport()"><option value="">全部</option></select></div>
+            <div class="fgs"><label>藥師</label>
+              <select id="r-ph" onchange="renderReport()"><option value="">全部</option></select></div>
+            <button class="btn btn-i" onclick="exportXlsx()">⬇ 匯出 Excel</button>
+          </div>
+        </div>
+      </div>
+      <div class="srow" id="r-stats"></div>
+      <div class="g2 mb16">
+        <div class="card"><div class="ch"><span class="ct">合格率</span></div><div class="cb" id="r-ring"></div></div>
+        <div class="card"><div class="ch"><span class="ct">意見細項件數</span></div><div class="cb" id="r-bars"></div></div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">評估明細</span></div>
+        <div class="tw">
+          <table>
+            <thead><tr>
+              <th>開方日期</th><th>病歷號</th><th>床號</th><th>病房</th><th>抗生素</th>
+              <th>天數</th><th>時程</th><th>藥師意見</th><th>意見細項</th><th>適應症</th><th>評估藥師</th>
+            </tr></thead>
+            <tbody id="r-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="sec" id="sec-admin">
+      <div class="g2 mb16">
+        <div class="card">
+          <div class="ch"><span class="ct">人員管理</span>
+            <button class="btn btnsm btn-i" onclick="openUF()">＋ 新增人員</button></div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>員工編號</th><th>姓名</th><th>角色</th><th>負責病房</th><th>操作</th></tr></thead>
+              <tbody id="u-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" id="uf-card" style="display:none">
+          <div class="ch"><span class="ct" id="uf-title">新增人員</span></div>
+          <div class="cb">
+            <input type="hidden" id="uf-id">
+            <div class="fr"><label class="req">員工編號</label><input type="text" id="uf-empid" placeholder="A12345"></div>
+            <div class="fr"><label class="req">姓名</label><input type="text" id="uf-name"></div>
+            <div class="fr"><label class="req">角色</label>
+              <select id="uf-role"><option value="pharmacist">藥師</option><option value="supervisor">組長</option></select></div>
+            <div class="fr"><label>負責病房（逗號分隔，組長可留空）</label>
+              <input type="text" id="uf-wards" placeholder="例：3A, 5A, 7B"></div>
+            <div class="fr"><label>密碼（留空 = 員工編號）</label><input type="password" id="uf-pass"></div>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-ok" onclick="saveUser()">儲存</button>
+              <button class="btn btn-g"  onclick="document.getElementById('uf-card').style.display='none'">取消</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">⚙️ Supabase 資料庫設定</span></div>
+        <div class="cb">
+          <div class="alert awarn">設定完成後所有裝置即可共用資料。請先在 Supabase 建立資料表（見下方 SQL）。</div>
+          <div class="g2">
+            <div class="fr"><label>Supabase Project URL</label>
+              <input type="text" id="cfg-url" placeholder="https://xxxxxxxx.supabase.co"></div>
+            <div class="fr"><label>Anon Key (public)</label>
+              <input type="text" id="cfg-key" placeholder="eyJhbGci..."></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:16px">
+            <button class="btn btn-i"  onclick="saveCfg()">💾 儲存設定</button>
+            <button class="btn btn-g"  onclick="testConn()">🔗 測試連線</button>
+          </div>
+          <div class="alert" id="cfg-msg" style="display:none"></div>
+          <details>
+            <summary>📋 建表 SQL — 展開複製（在 Supabase → SQL Editor 執行）</summary>
+            <pre>-- ① 使用者資料表
+CREATE TABLE ab_users (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  emp_id     TEXT UNIQUE NOT NULL,
+  name       TEXT NOT NULL,
+  role       TEXT NOT NULL DEFAULT 'pharmacist',  -- pharmacist | supervisor
+  wards      TEXT DEFAULT '',                      -- 負責病房，逗號分隔
+  password   TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ② 每日處方（報表匯入）
+CREATE TABLE ab_prescriptions (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  rx_date      DATE,
+  patient_id   TEXT,
+  bed          TEXT,
+  ward         TEXT,
+  drug         TEXT,
+  dept         TEXT,
+  uploaded_by  TEXT,
+  uploaded_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ③ 評估記錄
+CREATE TABLE ab_assessments (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  prescription_id  UUID REFERENCES ab_prescriptions(id) ON DELETE CASCADE,
+  period           TEXT,    -- 24-48h | 3-5d | 6-10d | 11-14d
+  end_date         DATE,
+  days_used        INTEGER,
+  opinion          TEXT,    -- 同意 | 不同意
+  suggestion       TEXT,
+  indication       TEXT,
+  note             TEXT,
+  pharmacist       TEXT,
+  assessed_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ④ RLS — 開放 anon 讀寫（正式上線再收緊）
+ALTER TABLE ab_users          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ab_prescriptions  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ab_assessments    ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY allow_all ON ab_users         FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY allow_all ON ab_prescriptions FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY allow_all ON ab_assessments   FOR ALL USING (true) WITH CHECK (true);</pre>
+          </details>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// CONSTANTS
+// ──────────────────────────────────────────────
+const PERIODS=['24-48h','3-5d','6-10d','11-14d'];
+const PLBL={'24-48h':'24–48h','3-5d':'3–5天','6-10d':'6–10天','11-14d':'11–14天'};
+const SUGS=[
+  '建議改劑量(請寫問題處方或主動建議)',
+  '建議停藥(請留問題處方或主動建議)',
+  '建議改藥(請寫問題處方或主動建議)',
+  '建議改interval(請寫問題處方或主動建議)',
+  '建議降階(請寫問題處方或主動建議)',
+  '建議重作或補作培養',
+  '建議照會感染科',
+  '品項劑量',
+];
+
+// ──────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────
+const S={user:null,users:[],rxs:[],asses:[],url:'',key:'',pending:[],editId:null,editOp:null};
+
+// ──────────────────────────────────────────────
+// LOCAL STORAGE
+// ──────────────────────────────────────────────
+function persist(){
+  localStorage.setItem('ab_u',JSON.stringify(S.users));
+  localStorage.setItem('ab_r',JSON.stringify(S.rxs));
+  localStorage.setItem('ab_a',JSON.stringify(S.asses));
+  localStorage.setItem('ab_url',S.url);
+  localStorage.setItem('ab_key',S.key);
+}
+function loadLocal(){
+  S.users=JSON.parse(localStorage.getItem('ab_u')||'[]');
+  S.rxs  =JSON.parse(localStorage.getItem('ab_r')||'[]');
+  S.asses=JSON.parse(localStorage.getItem('ab_a')||'[]');
+  S.url  =localStorage.getItem('ab_url')||'';
+  S.key  =localStorage.getItem('ab_key')||'';
+  if(!S.users.length){
+    S.users=[{id:'u0',empId:'admin',name:'管理員',role:'supervisor',wards:'',password:'admin'}];
+    persist();
+  }
+}
+
+// ──────────────────────────────────────────────
+// SUPABASE
+// ──────────────────────────────────────────────
+const sbH=(prefer='')=>{
+  const h={'apikey':S.key,'Authorization':'Bearer '+S.key,'Content-Type':'application/json'};
+  if(prefer) h['Prefer']=prefer;
+  return h;
+};
+async function sbGet(t,q=''){
+  if(!S.url||!S.key) return null;
+  try{ const r=await fetch(`${S.url}/rest/v1/${t}?${q}`,{headers:sbH()}); return r.ok?await r.json():null; }catch{return null;}
+}
+async function sbPost(t,b){
+  if(!S.url||!S.key) return null;
+  try{ const r=await fetch(`${S.url}/rest/v1/${t}`,{method:'POST',headers:sbH('return=representation'),body:JSON.stringify(b)}); return r.ok?await r.json():null; }catch{return null;}
+}
+async function sbPatch(t,q,b){
+  if(!S.url||!S.key) return null;
+  try{ const r=await fetch(`${S.url}/rest/v1/${t}?${q}`,{method:'PATCH',headers:sbH('return=representation'),body:JSON.stringify(b)}); return r.ok?await r.json():null; }catch{return null;}
+}
+async function sbDel(t,q){
+  if(!S.url||!S.key) return;
+  try{ await fetch(`${S.url}/rest/v1/${t}?${q}`,{method:'DELETE',headers:sbH()}); }catch{}
+}
+async function sync(){
+  if(!S.url||!S.key) return;
+  const [r,a,u]=await Promise.all([
+    sbGet('ab_prescriptions','select=*&order=rx_date.desc'),
+    sbGet('ab_assessments','select=*'),
+    sbGet('ab_users','select=*'),
+  ]);
+  if(r) S.rxs=r;
+  if(a) S.asses=a;
+  if(u&&u.length) S.users=u;
+  persist();
+}
+
+// ──────────────────────────────────────────────
+// LOGIN / LOGOUT
+// ──────────────────────────────────────────────
+loadLocal();
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('pg-login').style.display!=='none') doLogin();
+});
+function doLogin(){
+  const emp=document.getElementById('li-u').value.trim();
+  const pwd=document.getElementById('li-p').value;
+  const u=S.users.find(u=>u.empId===emp&&u.password===(pwd||emp));
+  if(!u){document.getElementById('li-err').style.display='block';return;}
+  S.user=u;
+  document.getElementById('pg-login').style.display='none';
+  document.getElementById('pg-app').style.display='flex';
+  initApp();
+}
+function doLogout(){
+  S.user=null;
+  document.getElementById('pg-login').style.display='flex';
+  document.getElementById('pg-app').style.display='none';
+  document.getElementById('li-u').value='';
+  document.getElementById('li-p').value='';
+  document.getElementById('li-err').style.display='none';
+}
+
+// ──────────────────────────────────────────────
+// APP INIT
+// ──────────────────────────────────────────────
+function initApp(){
+  const u=S.user;
+  document.getElementById('tb-u').textContent=`${u.name}（${u.role==='supervisor'?'組長':'藥師'}）`;
+  document.querySelectorAll('.sup').forEach(el=>el.style.display=u.role==='supervisor'?'':'none');
+  document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('cfg-url').value=S.url;
+  document.getElementById('cfg-key').value=S.key;
+  fillWards();
+  fillRptFilters();
+  renderAssess();
+  renderUsers();
+  sync().then(()=>{ fillWards();fillRptFilters();renderAssess();renderUsers(); });
+}
+function showSec(s){
+  document.querySelectorAll('.sec').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));
+  document.getElementById('sec-'+s).classList.add('on');
+  document.querySelector(`.tab[data-s="${s}"]`).classList.add('on');
+  if(s==='report') renderReport();
+}
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+
+// ──────────────────────────────────────────────
+// WARD HELPERS
+// ──────────────────────────────────────────────
+function xWard(bed){
+  if(!bed) return '';
+  const m=bed.match(/Y0-Y0?(\d+[A-Z]*)/i);
+  if(m) return m[1];
+  const p=bed.split('-');
+  return p[2]||'';
+}
+function allWards(){return[...new Set(S.rxs.map(r=>r.ward).filter(Boolean))].sort();}
+function myWards(){
+  const u=S.user;
+  if(!u||!u.wards) return [];
+  return u.wards.split(',').map(w=>w.trim()).filter(Boolean);
+}
+function fillWards(){
+  const mw=myWards();
+  const list=(S.user.role==='supervisor'||!mw.length)?allWards():mw;
+  ['f-ward','r-ward'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const cur=sel.value;
+    sel.innerHTML='<option value="">全部</option>';
+    list.forEach(w=>sel.innerHTML+=`<option value="${w}">${w}</option>`);
+    if(list.includes(cur)) sel.value=cur;
+    else if(S.user.role==='pharmacist'&&mw.length===1) sel.value=mw[0];
+  });
+}
+
+// ──────────────────────────────────────────────
+// ASSESS TABLE
+// ──────────────────────────────────────────────
+function calcD(rxDate,endDate){
+  if(!rxDate) return null;
+  const s=new Date(rxDate), e=endDate?new Date(endDate):new Date();
+  return Math.max(1,Math.round((e-s)/86400000)+1);
+}
+function getA(rxId,period){return S.asses.find(a=>a.prescription_id===rxId&&a.period===period);}
+function inPeriod(days,p){
+  if(!days||days<1) return false;
+  return p==='24-48h'?days<=2:p==='3-5d'?days>=3&&days<=5:p==='6-10d'?days>=6&&days<=10:p==='11-14d'?days>=11&&days<=14:false;
+}
+
+function renderAssess(){
+  fillWards();
+  const mw=myWards();
+  const fw=document.getElementById('f-ward').value;
+  const fd=document.getElementById('f-date').value;
+  const fs=document.getElementById('f-status').value;
+  const fp=document.getElementById('f-period').value;
+
+  const rxs=S.rxs.filter(rx=>{
+    if(S.user.role!=='supervisor'&&mw.length&&!mw.includes(rx.ward)) return false;
+    if(fw&&rx.ward!==fw) return false;
+    if(fd&&rx.rx_date&&rx.rx_date.slice(0,10)!==fd) return false;
+    return true;
+  });
+
+  const rows=[];
+  rxs.forEach(rx=>{
+    PERIODS.forEach(period=>{
+      const a=getA(rx.id,period);
+      const days=a?calcD(rx.rx_date,a.end_date):calcD(rx.rx_date,null);
+      if(!a&&!inPeriod(days,period)) return;
+      if(fp&&period!==fp) return;
+      if(fs==='pending'&&a) return;
+      if(fs==='done'&&!a) return;
+      rows.push({rx,period,a,days});
+    });
+  });
+
+  document.getElementById('a-cnt').textContent=`共 ${rows.length} 筆`;
+  const tb=document.getElementById('a-tbody');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="14"><div class="empty">無符合條件的資料</div></td></tr>`;return;}
+  tb.innerHTML=rows.map(({rx,period,a,days})=>{
+    const opB=a?(a.opinion==='同意'?`<span class="badge bok">✓ 同意</span>`:`<span class="badge bng">✗ 不同意</span>`):`<span class="badge bpend">未評估</span>`;
+    const sug=a?a.suggestion||'':'';
+    const sugS=sug.length>14?sug.slice(0,14)+'…':sug;
+    return `<tr>
+      <td>${rx.rx_date?rx.rx_date.slice(0,10):'—'}</td>
+      <td style="font-family:monospace;font-size:12px">${rx.patient_id||'—'}</td>
+      <td>${rx.bed||'—'}</td>
+      <td><span class="tag">${rx.ward||'—'}</span></td>
+      <td style="max-width:180px;word-break:break-all;font-size:12px">${rx.drug||'—'}</td>
+      <td>${a&&a.end_date?a.end_date:'—'}</td>
+      <td>${days!=null?`<span class="badge bday">${days}天`+'</span>':'—'}</td>
+      <td><span class="badge bday">${PLBL[period]||period}</span></td>
+      <td>${opB}</td>
+      <td style="font-size:12px;color:var(--tx2)">${a?a.opinion||'—':'—'}</td>
+      <td style="font-size:12px;max-width:160px;word-break:break-all" title="${sug}">${sugS||'—'}</td>
+      <td style="font-size:12px">${a?a.indication||'—':'—'}</td>
+      <td style="font-size:12px">${a?a.pharmacist||'—':'—'}</td>
+      <td><button class="btn btnsm ${a?'btn-g':'btn-i'}" onclick="openAssess('${rx.id}','${period}')">${a?'✏️ 修改':'📋 評估'}</button></td>
+    </tr>`;
+  }).join('');
+}
+function clearF(){
+  ['f-ward','f-status','f-period'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-date').value='';
+  renderAssess();
+}
+
+// ──────────────────────────────────────────────
+// ASSESS MODAL
+// ──────────────────────────────────────────────
+function openAssess(rxId,period){
+  const rx=S.rxs.find(r=>r.id===rxId); if(!rx) return;
+  const a=getA(rxId,period);
+  S.editId=rxId; S.editOp=a?a.opinion:null;
+  document.getElementById('assess-info').innerHTML=
+    [['病歷號',rx.patient_id],['床號',rx.bed],['病房',rx.ward],
+     ['開方日期',rx.rx_date?rx.rx_date.slice(0,10):'—'],
+     ['抗生素',rx.drug],['評估時程',PLBL[period]||period]]
+    .map(([l,v])=>`<div class="ii"><div class="ilbl">${l}</div><div class="ival">${v||'—'}</div></div>`).join('');
+  document.getElementById('a-end').value=a&&a.end_date?a.end_date:'';
+  document.getElementById('a-period').value=period;
+  calcDaysUI();
+  const op=a?a.opinion:'';
+  document.getElementById('btn-agr').classList.toggle('on',op==='同意');
+  document.getElementById('btn-dis').classList.toggle('on',op==='不同意');
+  document.getElementById('row-dis').style.display=op==='不同意'?'':'none';
+  document.getElementById('row-agr').style.display=op==='同意'?'':'none';
+  document.getElementById('a-dis-s').value=op==='不同意'?(a?.suggestion||''):'';
+  document.getElementById('a-agr-s').value=op==='同意'?(a?.suggestion||''):'';
+  document.getElementById('a-ind').value=a?a.indication||'':'';
+  document.getElementById('a-note').value=a?a.note||'':'';
+  document.getElementById('ov-assess').classList.add('open');
+}
+function calcDaysUI(){
+  const rx=S.rxs.find(r=>r.id===S.editId); if(!rx) return;
+  const d=calcD(rx.rx_date,document.getElementById('a-end').value||null);
+  document.getElementById('a-days').value=d!=null?d+'天':'';
+}
+function setOp(op){
+  S.editOp=op;
+  document.getElementById('btn-agr').classList.toggle('on',op==='同意');
+  document.getElementById('btn-dis').classList.toggle('on',op==='不同意');
+  document.getElementById('row-dis').style.display=op==='不同意'?'':'none';
+  document.getElementById('row-agr').style.display=op==='同意'?'':'none';
+}
+async function saveAssess(){
+  const rxId=S.editId, rx=S.rxs.find(r=>r.id===rxId);
+  const op=S.editOp, period=document.getElementById('a-period').value;
+  const ind=document.getElementById('a-ind').value;
+  const end=document.getElementById('a-end').value;
+  const sug=op==='不同意'?document.getElementById('a-dis-s').value:document.getElementById('a-agr-s').value;
+  if(!op){alert('請選擇藥師意見');return;}
+  if(!period){alert('請選擇評估時程');return;}
+  if(!ind){alert('請選擇抗生素適應症');return;}
+  if(op==='不同意'&&!sug){alert('不同意時請選擇意見細項');return;}
+  const days=calcD(rx?.rx_date,end||null);
+  const data={prescription_id:rxId,period,end_date:end||null,days_used:days,
+    opinion:op,suggestion:sug,indication:ind,note:document.getElementById('a-note').value,
+    pharmacist:S.user.name,assessed_at:new Date().toISOString()};
+  S.asses=S.asses.filter(a=>!(a.prescription_id===rxId&&a.period===period));
+  if(S.url&&S.key){
+    await sbDel('ab_assessments',`prescription_id=eq.${rxId}&period=eq.${period}`);
+    const res=await sbPost('ab_assessments',data);
+    data.id=res&&res[0]?res[0].id:'a'+Date.now();
+  } else { data.id='a'+Date.now(); }
+  S.asses.push(data); persist();
+  closeOv('ov-assess'); renderAssess();
+}
+
+// ──────────────────────────────────────────────
+// FILE UPLOAD
+// ──────────────────────────────────────────────
+function handleDrop(e){e.preventDefault();document.getElementById('uz').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processFile(f);}
+function handleFile(e){const f=e.target.files[0];if(f)processFile(f);}
+function processFile(file){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const wsName=wb.SheetNames.includes('輸出資料表')?'輸出資料表':wb.SheetNames[0];
+    const data=XLSX.utils.sheet_to_json(wb.Sheets[wsName],{defval:''});
+    S.pending=data.map((row,i)=>{
+      const raw=String(row['起日']||'');
+      let rxDate='';
+      if(/^\d{8}$/.test(raw)) rxDate=`${raw.slice(0,4)}-${raw.slice(4,6)}-${raw.slice(6,8)}`;
+      else if(raw.includes('/')) {const p=raw.split('/');rxDate=`${p[0]}-${p[1].padStart(2,'0')}-${p[2].slice(0,2).padStart(2,'0')}`;}
+      const bed=String(row['床號']||'');
+      return {_i:i,rx_date:rxDate,patient_id:String(row['病歷號']||''),
+        bed,ward:xWard(bed),drug:String(row['藥名']||''),dept:String(row['科別']||''),uploaded_by:S.user.name};
+    }).filter(r=>r.patient_id||r.drug);
+    document.getElementById('prev-hd').innerHTML='<th>開方日期</th><th>病歷號</th><th>床號</th><th>病房</th><th>抗生素</th><th>科別</th>';
+    document.getElementById('prev-bd').innerHTML=S.pending.slice(0,20).map(r=>`<tr>
+      <td>${r.rx_date}</td><td>${r.patient_id}</td><td>${r.bed}</td>
+      <td><span class="tag">${r.ward||'—'}</span></td>
+      <td style="max-width:200px;word-break:break-all">${r.drug}</td><td>${r.dept}</td></tr>`).join('');
+    document.getElementById('up-msg').textContent=`預覽前 ${Math.min(20,S.pending.length)} 筆（共 ${S.pending.length} 筆），確認後點「確認匯入」。`;
+    document.getElementById('up-prev').style.display='';
+    document.getElementById('finp').value='';
+  };
+  reader.readAsArrayBuffer(file);
+}
+async function confirmUp(){
+  if(!S.pending.length) return;
+  let added=0,skipped=0;
+  for(const r of S.pending){
+    const dup=S.rxs.find(x=>x.patient_id===r.patient_id&&x.rx_date===r.rx_date&&x.drug===r.drug);
+    if(dup){skipped++;continue;}
+    delete r._i;
+    if(S.url&&S.key){const res=await sbPost('ab_prescriptions',r);r.id=res&&res[0]?res[0].id:'rx'+Date.now()+Math.random();}
+    else r.id='rx'+Date.now()+Math.random();
+    S.rxs.unshift(r); added++;
+  }
+  persist(); cancelUp();
+  alert(`✅ 成功匯入 ${added} 筆（略過重複 ${skipped} 筆）`);
+  fillWards(); renderAssess();
+}
+function cancelUp(){S.pending=[];document.getElementById('up-prev').style.display='none';}
+
+// ──────────────────────────────────────────────
+// REPORT
+// ──────────────────────────────────────────────
+function fillRptFilters(){
+  const yr=document.getElementById('r-yr');
+  const curY=yr.value;
+  const years=[...new Set(
+    S.asses.map(a=>(a.assessed_at||'').slice(0,4))
+    .concat(S.rxs.map(r=>(r.rx_date||'').slice(0,4)))
+    .filter(Boolean)
+  )].sort().reverse();
+  const nowY=String(new Date().getFullYear());
+  if(!years.includes(nowY)) years.unshift(nowY);
+  yr.innerHTML=years.map(y=>`<option value="${y}">${y}年</option>`).join('');
+  if(years.includes(curY)) yr.value=curY;
+  const ph=document.getElementById('r-ph');
+  const curP=ph.value;
+  ph.innerHTML='<option value="">全部</option>';
+  [...new Set(S.asses.map(a=>a.pharmacist).filter(Boolean))].sort()
+    .forEach(p=>ph.innerHTML+=`<option value="${p}">${p}</option>`);
+  if(curP) ph.value=curP;
+}
+function getRptData(){
+  const yr=document.getElementById('r-yr').value;
+  const mo=document.getElementById('r-mo').value;
+  const ward=document.getElementById('r-ward').value;
+  const ph=document.getElementById('r-ph').value;
+  return S.asses.filter(a=>{
+    const d=a.assessed_at||a.end_date||'';
+    if(yr&&!d.startsWith(yr)) return false;
+    if(mo&&parseInt(d.slice(5,7))!==parseInt(mo)) return false;
+    if(ph&&a.pharmacist!==ph) return false;
+    if(ward){const rx=S.rxs.find(r=>r.id===a.prescription_id);if(!rx||rx.ward!==ward) return false;}
+    return true;
+  });
+}
+function renderReport(){
+  fillRptFilters();
+  const data=getRptData();
+  const total=data.length;
+  const agree=data.filter(a=>a.opinion==='同意').length;
+  const dis=total-agree;
+  const rate=total>0?Math.round(agree/total*100):0;
+  document.getElementById('r-stats').innerHTML=`
+    <div class="sc blue"><div class="slbl">評估總件數</div><div class="sval">${total}</div><div class="ssub">本期</div></div>
+    <div class="sc"><div class="slbl">同意件數</div><div class="sval" style="color:var(--ok)">${agree}</div><div class="ssub">合格</div></div>
+    <div class="sc"><div class="slbl">不同意件數</div><div class="sval" style="color:var(--ng)">${dis}</div><div class="ssub">需介入</div></div>
+    <div class="sc"><div class="slbl">合格率</div><div class="sval" style="color:${rate>=80?'var(--ok)':'var(--ng)'}">${rate}%</div><div class="ssub">目標 ≥ 80%</div></div>`;
+  const circ=2*Math.PI*54;
+  const offset=circ*(1-rate/100);
+  const ringC=rate>=80?'var(--ok)':'var(--ng)';
+  document.getElementById('r-ring').innerHTML=`
+    <div class="ringw">
+      <svg class="rsvg" width="130" height="130" viewBox="0 0 130 130">
+        <circle class="rbg" cx="65" cy="65" r="54"/>
+        <circle class="rfill" cx="65" cy="65" r="54"
+          stroke="${ringC}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+      </svg>
+      <div>
+        <div class="rpct" style="color:${ringC}">${rate}%</div>
+        <div class="rdesc">合格率</div>
+        <div style="font-size:12px;color:var(--tx3);margin-top:6px">同意 ${agree} ／ 總計 ${total}</div>
+      </div>
+    </div>`;
+  const sc={};SUGS.forEach(s=>sc[s]=0);
+  data.forEach(a=>{if(a.suggestion&&sc[a.suggestion]!==undefined)sc[a.suggestion]++;});
+  const mv=Math.max(...Object.values(sc),1);
+  document.getElementById('r-bars').innerHTML=`<div class="bars">${SUGS.map(s=>`
+    <div class="brow">
+      <div class="blbl" title="${s}">${s.length>22?s.slice(0,22)+'…':s}</div>
+      <div class="btrack"><div class="bfill" style="width:${(sc[s]/mv*100).toFixed(1)}%"></div></div>
+      <div class="bval">${sc[s]}</div>
+    </div>`).join('')}</div>`;
+  const rtb=document.getElementById('r-tbody');
+  if(!data.length){rtb.innerHTML=`<tr><td colspan="11"><div class="empty">無評估資料</div></td></tr>`;return;}
+  rtb.innerHTML=data.map(a=>{
+    const rx=S.rxs.find(r=>r.id===a.prescription_id)||{};
+    const opB=a.opinion==='同意'?`<span class="badge bok">✓ 同意</span>`:`<span class="badge bng">✗ 不同意</span>`;
+    return `<tr>
+      <td>${rx.rx_date?rx.rx_date.slice(0,10):'—'}</td>
+      <td style="font-family:monospace;font-size:12px">${rx.patient_id||'—'}</td>
+      <td>${rx.bed||'—'}</td><td><span class="tag">${rx.ward||'—'}</span></td>
+      <td style="font-size:12px;max-width:160px;word-break:break-all">${rx.drug||'—'}</td>
+      <td>${a.days_used!=null?a.days_used+'天':'—'}</td>
+      <td><span class="badge bday">${PLBL[a.period]||a.period||'—'}</span></td>
+      <td>${opB}</td>
+      <td style="font-size:12px;max-width:150px;word-break:break-all">${a.suggestion||'—'}</td>
+      <td style="font-size:12px">${a.indication||'—'}</td>
+      <td style="font-size:12px">${a.pharmacist||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────
+// EXPORT
+// ──────────────────────────────────────────────
+function exportXlsx(){
+  const data=getRptData();
+  const yr=document.getElementById('r-yr').value;
+  const mo=document.getElementById('r-mo').value;
+  const total=data.length, agree=data.filter(a=>a.opinion==='同意').length, dis=total-agree;
+  const rate=total>0?(agree/total*100).toFixed(1)+'%':'—';
+  const sc={};SUGS.forEach(s=>sc[s]=0);
+  data.filter(a=>a.opinion==='不同意').forEach(a=>{if(a.suggestion&&sc[a.suggestion]!==undefined)sc[a.suggestion]++;});
+  const wb=XLSX.utils.book_new();
+  const s1rows=[
+    ['統計項目','件數'],['評估總件數',total],['同意件數',agree],['不同意件數',dis],['合格率',rate],[],
+    ['意見細項（不同意）','件數'],...SUGS.map(s=>[s,sc[s]])
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1rows),'統計摘要');
+  const s2rows=[
+    ['開方日期','病歷號','床號','病房','抗生素','使用天數','治療時程','藥師意見','意見細項','適應症','評估藥師','評估日期'],
+    ...data.map(a=>{
+      const rx=S.rxs.find(r=>r.id===a.prescription_id)||{};
+      return [rx.rx_date||'',rx.patient_id||'',rx.bed||'',rx.ward||'',rx.drug||'',
+        a.days_used||'',PLBL[a.period]||a.period||'',a.opinion||'',a.suggestion||'',
+        a.indication||'',a.pharmacist||'',a.assessed_at?a.assessed_at.slice(0,10):''];
+    })
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2rows),'評估明細');
+  XLSX.writeFile(wb,`抗生素評估_${yr}${mo?mo.padStart(2,'0'):'全年'}.xlsx`);
+}
+
+// ──────────────────────────────────────────────
+// USER MANAGEMENT
+// ──────────────────────────────────────────────
+function renderUsers(){
+  const tb=document.getElementById('u-tbody');
+  if(!S.users.length){tb.innerHTML=`<tr><td colspan="5" class="empty">尚無人員</td></tr>`;return;}
+  tb.innerHTML=S.users.map(u=>`<tr>
+    <td style="font-family:monospace">${u.empId}</td>
+    <td style="font-weight:700">${u.name}</td>
+    <td><span class="badge ${u.role==='supervisor'?'bok':'bday'}">${u.role==='supervisor'?'組長':'藥師'}</span></td>
+    <td style="font-size:12px;color:var(--tx2)">${u.wards||'（全部）'}</td>
+    <td>
+      <button class="btn btnsm btn-g" onclick="editU('${u.id}')">編輯</button>
+      <button class="btn btnsm btn-ng" style="margin-left:6px" onclick="delU('${u.id}')">刪除</button>
+    </td></tr>`).join('');
+}
+function openUF(){
+  ['uf-id','uf-empid','uf-name','uf-wards','uf-pass'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('uf-role').value='pharmacist';
+  document.getElementById('uf-title').textContent='新增人員';
+  document.getElementById('uf-card').style.display='';
+}
+function editU(id){
+  const u=S.users.find(u=>u.id===id); if(!u) return;
+  document.getElementById('uf-id').value=u.id;
+  document.getElementById('uf-empid').value=u.empId;
+  document.getElementById('uf-name').value=u.name;
+  document.getElementById('uf-role').value=u.role;
+  document.getElementById('uf-wards').value=u.wards||'';
+  document.getElementById('uf-pass').value='';
+  document.getElementById('uf-title').textContent='編輯人員';
+  document.getElementById('uf-card').style.display='';
+}
+async function saveUser(){
+  const id=document.getElementById('uf-id').value;
+  const empId=document.getElementById('uf-empid').value.trim();
+  const name=document.getElementById('uf-name').value.trim();
+  const role=document.getElementById('uf-role').value;
+  const wards=document.getElementById('uf-wards').value.trim();
+  const pass=document.getElementById('uf-pass').value||empId;
+  if(!empId||!name){alert('請填寫員工編號與姓名');return;}
+  const body={emp_id:empId,empId,name,role,wards,password:pass};
+  if(id){
+    S.users=S.users.map(u=>u.id===id?{...u,...body}:u);
+    if(S.url&&S.key) await sbPatch('ab_users',`id=eq.${id}`,body);
+  } else {
+    const nu={...body,id:'u'+Date.now(),created_at:new Date().toISOString()};
+    S.users.push(nu);
+    if(S.url&&S.key){const res=await sbPost('ab_users',nu);if(res&&res[0])nu.id=res[0].id;}
+  }
+  persist(); renderUsers();
+  document.getElementById('uf-card').style.display='none';
+}
+async function delU(id){
+  if(!confirm('確定刪除此人員？')) return;
+  S.users=S.users.filter(u=>u.id!==id);
+  if(S.url&&S.key) await sbDel('ab_users',`id=eq.${id}`);
+  persist(); renderUsers();
+}
+
+// ──────────────────────────────────────────────
+// CONFIG
+// ──────────────────────────────────────────────
+function saveCfg(){
+  S.url=document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  S.key=document.getElementById('cfg-key').value.trim();
+  persist();
+  showMsg('cfg-msg','✅ 設定已儲存，請點「測試連線」確認。','aok');
+}
+async function testConn(){
+  S.url=document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  S.key=document.getElementById('cfg-key').value.trim();
+  if(!S.url||!S.key){showMsg('cfg-msg','❌ 請先填寫 URL 與 Key','awarn');return;}
+  showMsg('cfg-msg','🔄 連線中…','ainfo');
+  const res=await sbGet('ab_users','select=id&limit=1');
+  if(res!==null){
+    showMsg('cfg-msg','✅ 連線成功！正在同步資料…','aok');
+    await sync(); fillWards(); fillRptFilters(); renderAssess(); renderUsers();
+    showMsg('cfg-msg','✅ 同步完成','aok');
+  } else {
+    showMsg('cfg-msg','❌ 連線失敗，請確認 URL / Key 正確，且已建立資料表。','awarn');
+  }
+}
+function showMsg(id,txt,cls){
+  const el=document.getElementById(id);
+  el.className='alert '+cls; el.textContent=txt; el.style.display='';
+}
+</script>
+</body>
+</html>
